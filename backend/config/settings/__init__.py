@@ -220,7 +220,7 @@ CELERY_RESULT_SERIALIZER = 'json'
 CELERY_TIMEZONE = TIME_ZONE
 
 # Telegram configuration
-BOT_TOKEN = os.getenv('BOT_TOKEN', '')
+BOT_TOKEN = os.getenv('BOT_TOKEN') or os.getenv('TELEGRAM_BOT_TOKEN', '')
 WEBAPP_URL = os.getenv('WEBAPP_URL', 'http://localhost:5173')
 
 # Platforma adminlari: Telegram user ID'lari, vergul bilan (masalan: 123456789,987654321)

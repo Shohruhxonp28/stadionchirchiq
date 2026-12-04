@@ -5,6 +5,8 @@ from django.conf.urls.static import static
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
+from config.telegram import WEBHOOK_PATH, telegram_webhook
+
 @api_view(['GET'])
 def health_check(request):
     return Response({
@@ -13,11 +15,13 @@ def health_check(request):
         'version': '1.0.0',
         'city_scope': 'Chirchiq (Multi-City Architecture)',
         'languages': ['uz', 'ru'],
+        'telegram_bot': 'enabled' if settings.BOT_TOKEN else 'disabled',
     })
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/health/', health_check, name='health-check'),
+    path(WEBHOOK_PATH, telegram_webhook, name='telegram-webhook'),
 ]
 
 # Serve media files in development (static fayllarni runserver o'zi beradi)
