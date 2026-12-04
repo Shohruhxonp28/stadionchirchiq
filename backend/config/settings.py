@@ -20,20 +20,33 @@ else:
 from django.core.exceptions import ImproperlyConfigured
 
 
+def env(name, default=''):
+    """Env qiymatini oladi; `DJANGO_` prefiksli nomni ham qabul qiladi
+    (masalan SECRET_KEY yoki DJANGO_SECRET_KEY)."""
+    value = os.getenv(name)
+    if value is None or value.strip() == '':
+        value = os.getenv(f'DJANGO_{name}')
+    if value is None or value.strip() == '':
+        return default
+    return value.strip()
+
+
 def env_list(name, default=''):
     """Vergul bilan ajratilgan env qiymatini bo'sh joylarsiz ro'yxatga aylantiradi."""
-    return [item.strip() for item in os.getenv(name, default).split(',') if item.strip()]
+    return [item.strip() for item in env(name, default).split(',') if item.strip()]
 
 
 # DEBUG standart bo'yicha o'chiq — dev muhitda .env orqali yoqiladi
-DEBUG = os.getenv('DEBUG', 'False').lower() in ('true', '1', 'yes')
+DEBUG = env('DEBUG', 'False').lower() in ('true', '1', 'yes')
 
 INSECURE_DEV_SECRET_KEY = 'django-insecure-dev-only-key-do-not-use-in-production'
-SECRET_KEY = os.getenv('SECRET_KEY', '')
+SECRET_KEY = env('SECRET_KEY')
 if SECRET_KEY in ('', 'change-me') or SECRET_KEY.startswith('django-insecure'):
     if not DEBUG:
         raise ImproperlyConfigured(
-            "Production rejimida (DEBUG=False) .env faylida xavfsiz SECRET_KEY berilishi shart."
+            "Production rejimida (DEBUG=False) SECRET_KEY (yoki DJANGO_SECRET_KEY) "
+            "muhit o'zgaruvchisi berilishi shart. Render'da: Environment -> "
+            "SECRET_KEY -> Generate."
         )
     if SECRET_KEY in ('', 'change-me'):
         SECRET_KEY = INSECURE_DEV_SECRET_KEY
@@ -208,3 +221,6 @@ CELERY_TIMEZONE = TIME_ZONE
 # Telegram configuration
 BOT_TOKEN = os.getenv('BOT_TOKEN', '')
 WEBAPP_URL = os.getenv('WEBAPP_URL', 'http://localhost:5173')
+
+# Platforma adminlari: Telegram user ID'lari, vergul bilan (masalan: 123456789,987654321)
+ADMIN_TELEGRAM_IDS = [int(i) for i in env_list('ADMIN_TELEGRAM_IDS') if i.lstrip('-').isdigit()]

@@ -4,6 +4,7 @@ from aiogram import Router, F
 from aiogram.filters import CommandStart, Command
 from aiogram.types import Message, CallbackQuery
 
+from bot.config import is_admin
 from bot.keyboards.start import (
     SUPPORTED_LANGUAGES,
     get_language_keyboard,
@@ -59,7 +60,8 @@ async def handle_language_choice(callback: CallbackQuery):
             else "⚠️ Mini App hozircha mavjud emas."
         )
 
-    reply_markup = get_main_menu_keyboard(lang=lang)
+    role = 'ADMIN' if is_admin(callback.from_user.id) else 'CUSTOMER'
+    reply_markup = get_main_menu_keyboard(lang=lang, role=role)
     # Eski (48 soatdan oshgan) xabarlarni tahrirlab bo'lmaydi — u holda yangi xabar yuboramiz
     if isinstance(callback.message, Message):
         await callback.message.edit_text(welcome_text, reply_markup=reply_markup)
@@ -95,3 +97,13 @@ async def cmd_help(message: Message):
         "• По вопросам: @chirchiq_support"
     )
     await message.answer(help_text)
+
+
+@router.message(Command("myid"))
+async def cmd_my_id(message: Message):
+    """Foydalanuvchiga o'z Telegram ID'sini ko'rsatadi (ADMIN_TELEGRAM_IDS ga qo'shish uchun)"""
+    if not message.from_user:
+        return
+    user_id = message.from_user.id
+    status = "✅ Siz adminsiz / Вы администратор" if is_admin(user_id) else "👤 Oddiy foydalanuvchi / Пользователь"
+    await message.answer(f"🆔 Telegram ID: <code>{user_id}</code>\n{status}")

@@ -13,7 +13,7 @@ from aiogram.enums import ParseMode
 from aiogram.client.default import DefaultBotProperties
 from aiogram.types import BotCommand
 
-from bot.config import BOT_TOKEN, WEBAPP_URL
+from bot.config import ADMIN_TELEGRAM_IDS, BOT_TOKEN, WEBAPP_URL
 from bot.handlers.start import router as start_router
 from bot.keyboards.start import is_webapp_url_valid
 
@@ -43,6 +43,11 @@ async def main():
             WEBAPP_URL,
         )
 
+    if not ADMIN_TELEGRAM_IDS:
+        logger.warning("ADMIN_TELEGRAM_IDS bo'sh: hech kim admin sifatida tanilmaydi. ID'ni /myid orqali bilib oling.")
+    else:
+        logger.info("Adminlar soni: %d", len(ADMIN_TELEGRAM_IDS))
+
     bot = Bot(
         token=BOT_TOKEN,
         default=DefaultBotProperties(parse_mode=ParseMode.HTML)
@@ -54,6 +59,7 @@ async def main():
         await bot.set_my_commands([
             BotCommand(command='start', description="Botni ishga tushirish / Запуск"),
             BotCommand(command='help', description="Yordam / Помощь"),
+            BotCommand(command='myid', description="Telegram ID'm / Мой ID"),
         ])
         logger.info("Bot starting up...")
         await bot.delete_webhook(drop_pending_updates=True)
