@@ -7,7 +7,7 @@ A production-ready platform for booking football stadiums and sports fields, sta
 ## 🛠 Technology Stack
 
 - **Backend**: Python 3.14+, Django 5.1, Django REST Framework, Celery, Redis
-- **Database**: PostgreSQL (with automatic SQLite fallback for local development)
+- **Database**: PostgreSQL (or SQLite for local development via `DB_ENGINE`)
 - **Telegram Bot**: Python, aiogram 3.x
 - **Frontend / Mini App**: React 19, TypeScript, Vite, Tailwind CSS, Lucide Icons
 - **Payments**: Click & Payme Merchant API integrations
@@ -57,7 +57,14 @@ statdionchirchiq/
 
 ### 1. Python Virtual Environment Setup
 
-The virtual environment is created at `./venv`. To activate:
+Create the virtual environment at `./venv` (a venv copied from another computer
+will not work — recreate it if `python.exe` cannot be found):
+
+```powershell
+py -m venv venv
+```
+
+To activate:
 
 - **Windows (PowerShell)**:
   ```powershell
@@ -84,8 +91,9 @@ cp .env.example .env
 
 Key variables:
 - `BOT_TOKEN`: Telegram Bot token obtained from [@BotFather](https://t.me/BotFather)
-- `WEBAPP_URL`: URL of the frontend (e.g. `http://localhost:5173` or your HTTPS tunnel via ngrok)
-- `DB_ENGINE`: `django.db.backends.sqlite3` or `django.db.backends.postgresql`
+- `WEBAPP_URL`: **HTTPS** URL of the frontend (e.g. an ngrok tunnel to `localhost:5173`). Telegram rejects `http://` WebApp buttons, so with a non-HTTPS URL the bot hides the Mini App button.
+- `DB_ENGINE`: `django.db.backends.sqlite3` (no server needed) or `django.db.backends.postgresql` (needs a running PostgreSQL; there is no automatic fallback)
+- `SECRET_KEY`: required when `DEBUG=False` — the backend refuses to start with a placeholder key
 
 ---
 

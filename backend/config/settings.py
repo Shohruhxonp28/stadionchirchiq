@@ -17,11 +17,36 @@ if root_env.exists():
 else:
     load_dotenv(BASE_DIR / '.env')
 
-# Quick-start development settings - unsuitable for production
-SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-chirchiq-stadium-secret-key-change-in-prod-2026')
-DEBUG = os.getenv('DEBUG', 'True').lower() in ('true', '1', 'yes')
+from django.core.exceptions import ImproperlyConfigured
 
-ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '*').split(',')
+
+def env_list(name, default=''):
+    """Vergul bilan ajratilgan env qiymatini bo'sh joylarsiz ro'yxatga aylantiradi."""
+    return [item.strip() for item in os.getenv(name, default).split(',') if item.strip()]
+
+
+# DEBUG standart bo'yicha o'chiq — dev muhitda .env orqali yoqiladi
+DEBUG = os.getenv('DEBUG', 'False').lower() in ('true', '1', 'yes')
+
+INSECURE_DEV_SECRET_KEY = 'django-insecure-dev-only-key-do-not-use-in-production'
+SECRET_KEY = os.getenv('SECRET_KEY', '')
+if SECRET_KEY in ('', 'change-me') or SECRET_KEY.startswith('django-insecure'):
+    if not DEBUG:
+        raise ImproperlyConfigured(
+            "Production rejimida (DEBUG=False) .env faylida xavfsiz SECRET_KEY berilishi shart."
+        )
+    if SECRET_KEY in ('', 'change-me'):
+        SECRET_KEY = INSECURE_DEV_SECRET_KEY
+
+ALLOWED_HOSTS = env_list('ALLOWED_HOSTS', 'localhost,127.0.0.1' if not DEBUG else '*')
+CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS')
+
+# Render avtomatik beradigan domen (masalan, stadionchirchiq.onrender.com)
+RENDER_EXTERNAL_HOSTNAME = os.getenv('RENDER_EXTERNAL_HOSTNAME')
+if RENDER_EXTERNAL_HOSTNAME:
+    if '*' not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+    CSRF_TRUSTED_ORIGINS.append(f'https://{RENDER_EXTERNAL_HOSTNAME}')
 
 # Application definition
 INSTALLED_APPS = [
@@ -42,6 +67,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -70,9 +96,14 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'config.wsgi.application'
 
-# Database configuration: supports PostgreSQL with SQLite fallback
+# Database configuration: DB_ENGINE=postgresql va DB_NAME berilsa PostgreSQL,
+# aks holda SQLite ishlatiladi. (Ulanish xatosida avtomatik SQLite'ga o'tilmaydi.)
 DB_ENGINE = os.getenv('DB_ENGINE', 'django.db.backends.sqlite3')
-if 'postgresql' in DB_ENGINE and os.getenv('DB_NAME'):
+if os.getenv('DATABASE_URL'):
+    # Render/Heroku uslubidagi bitta URL (postgres://user:pass@host:port/name)
+    import dj_database_url
+    DATABASES = {'default': dj_database_url.config(conn_max_age=600, conn_health_checks=True)}
+elif 'postgresql' in DB_ENGINE and os.getenv('DB_NAME'):
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
@@ -116,6 +147,17 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+# Production'da static fayllarni (admin CSS/JS) WhiteNoise beradi
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {
+        'BACKEND': (
+            'django.contrib.staticfiles.storage.StaticFilesStorage'
+            if DEBUG
+            else 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+        ),
+    },
+}
 
 # Media files (Stadium Photos, etc.)
 MEDIA_URL = '/media/'
@@ -142,12 +184,17 @@ REST_FRAMEWORK = {
 
 # CORS Configuration
 CORS_ALLOW_ALL_ORIGINS = DEBUG
-CORS_ALLOWED_ORIGINS = [
-    origin.strip()
-    for origin in os.getenv('CORS_ALLOWED_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173').split(',')
-    if origin.strip()
-]
+CORS_ALLOWED_ORIGINS = env_list('CORS_ALLOWED_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173')
 CORS_ALLOW_CREDENTIALS = True
+
+# Production xavfsizlik sozlamalari (HTTPS proxy, masalan nginx, ortida)
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = os.getenv('SECURE_SSL_REDIRECT', 'True').lower() in ('true', '1', 'yes')
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_HSTS_SECONDS = int(os.getenv('SECURE_HSTS_SECONDS', '0'))
 
 # Celery & Redis
 REDIS_URL = os.getenv('REDIS_URL', 'redis://127.0.0.1:6379/0')

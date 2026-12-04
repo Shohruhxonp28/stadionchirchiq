@@ -1,6 +1,5 @@
-import os
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import path
 from django.conf import settings
 from django.conf.urls.static import static
 from rest_framework.decorators import api_view
@@ -21,7 +20,6 @@ urlpatterns = [
     path('api/health/', health_check, name='health-check'),
 ]
 
-# Serve media files in development
+# Serve media files in development (static fayllarni runserver o'zi beradi)
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
-    urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, type FC } from 'react';
 import { MapPin, Trophy, ShieldCheck, Globe, Calendar } from 'lucide-react';
 
 declare global {
@@ -25,23 +25,27 @@ declare global {
   }
 }
 
-export const App: React.FC = () => {
-  const [lang, setLang] = useState<'uz' | 'ru'>('uz');
-  const [tgUser, setTgUser] = useState<string | null>(null);
+type Lang = 'uz' | 'ru';
+
+// Telegram SDK index.html'da sinxron yuklanadi, shuning uchun ma'lumot render paytida tayyor.
+const telegramUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+
+export const App: FC = () => {
+  const [lang, setLang] = useState<Lang>(() =>
+    telegramUser?.language_code === 'ru' ? 'ru' : 'uz'
+  );
+  const tgUser = telegramUser?.first_name ?? null;
 
   useEffect(() => {
-    if (window.Telegram?.WebApp) {
-      const tg = window.Telegram.WebApp;
-      tg.ready();
-      tg.expand();
-      if (tg.initDataUnsafe?.user) {
-        setTgUser(tg.initDataUnsafe.user.first_name);
-        if (tg.initDataUnsafe.user.language_code === 'ru') {
-          setLang('ru');
-        }
-      }
-    }
+    const tg = window.Telegram?.WebApp;
+    if (!tg) return;
+    tg.ready();
+    tg.expand();
   }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
 
   const content = {
     uz: {
@@ -93,6 +97,8 @@ export const App: React.FC = () => {
 
         <div className="flex items-center bg-slate-900 border border-slate-800 rounded-full p-1 text-xs">
           <button
+            type="button"
+            aria-pressed={lang === 'uz'}
             onClick={() => setLang('uz')}
             className={`px-3 py-1 rounded-full transition-all duration-200 ${
               lang === 'uz' ? 'bg-emerald-600 text-white font-medium shadow' : 'text-slate-400 hover:text-white'
@@ -101,6 +107,8 @@ export const App: React.FC = () => {
             UZ
           </button>
           <button
+            type="button"
+            aria-pressed={lang === 'ru'}
             onClick={() => setLang('ru')}
             className={`px-3 py-1 rounded-full transition-all duration-200 ${
               lang === 'ru' ? 'bg-emerald-600 text-white font-medium shadow' : 'text-slate-400 hover:text-white'
