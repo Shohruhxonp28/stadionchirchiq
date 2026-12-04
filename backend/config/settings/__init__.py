@@ -4,7 +4,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
-BASE_DIR = Path(__file__).resolve().parent.parent
+# config/settings/__init__.py -> backend/
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 # Add apps directory to Python path
 sys.path.insert(0, str(BASE_DIR / 'apps'))
