@@ -75,7 +75,8 @@ INSTALLED_APPS = [
     'rest_framework',
     'corsheaders',
 
-    # Domain Apps (will be created in upcoming phases)
+    # Loyiha ilovalari
+    'core',
 ]
 
 MIDDLEWARE = [
@@ -182,6 +183,9 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Django REST Framework
 REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'core.auth.TelegramWebAppAuthentication',
+    ],
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.AllowAny',
     ],
@@ -221,7 +225,24 @@ CELERY_TIMEZONE = TIME_ZONE
 
 # Telegram configuration
 BOT_TOKEN = os.getenv('BOT_TOKEN') or os.getenv('TELEGRAM_BOT_TOKEN', '')
-WEBAPP_URL = os.getenv('WEBAPP_URL', 'http://localhost:5173')
+TELEGRAM_INITDATA_MAX_AGE = int(os.getenv('TELEGRAM_INITDATA_MAX_AGE', str(7 * 24 * 3600)))
 
-# Platforma adminlari: Telegram user ID'lari, vergul bilan (masalan: 123456789,987654321)
+# Saytning tashqi HTTPS manzili (Render avtomatik beradi). Webhook shu manzilga o'rnatiladi.
+PUBLIC_URL = (os.getenv('PUBLIC_URL') or os.getenv('RENDER_EXTERNAL_URL') or '').rstrip('/')
+# Mini App shu backend'ning o'zidan beriladi, shuning uchun alohida manzil shart emas
+WEBAPP_URL = os.getenv('WEBAPP_URL') or (f'{PUBLIC_URL}/' if PUBLIC_URL else 'http://localhost:5173/')
+
+# Mini App build fayllari (frontend: npm run build -> backend/webapp/)
+WEBAPP_DIR = BASE_DIR / 'webapp'
+WHITENOISE_ROOT = WEBAPP_DIR if WEBAPP_DIR.exists() else None
+
+# Rasm yuklash chegarasi
+DATA_UPLOAD_MAX_MEMORY_SIZE = 40 * 1024 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = 15 * 1024 * 1024
+
 ADMIN_TELEGRAM_IDS = [int(i) for i in env_list('ADMIN_TELEGRAM_IDS') if i.lstrip('-').isdigit()]
+
+# Bonus tizimi: tasdiqlangan bronlardan keshbek, keyingi bronlarda chegirma sifatida ishlatiladi
+BONUS_ENABLED = os.getenv('BONUS_ENABLED', 'True').lower() in ('1', 'true', 'yes', 'on')
+BONUS_MAX_REDEEM_PERCENT = int(os.getenv('BONUS_MAX_REDEEM_PERCENT', '50'))  # bron narxining necha foizigacha
+BONUS_WELCOME = int(os.getenv('BONUS_WELCOME', '0'))  # birinchi tasdiqlangan bron uchun qo'shimcha sovg'a (so'm)

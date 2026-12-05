@@ -1,43 +1,74 @@
+@import url('https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700;800&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-  :root {
+  :root,
+  [data-theme='dark'] {
     color-scheme: dark;
-    --tg-theme-bg-color: #0b1320;
-    --tg-theme-text-color: #f8fafc;
-    --tg-theme-hint-color: #94a3b8;
-    --tg-theme-link-color: #38bdf8;
-    --tg-theme-button-color: #16a34a;
-    --tg-theme-button-text-color: #ffffff;
-    --tg-theme-secondary-bg-color: #142137;
+    --bg: 18 18 18;
+    --surface: 28 28 29;
+    --surface-2: 40 40 42;
+    --ink: 245 245 245;
+    --muted: 156 156 160;
+    --line: 255 255 255;
+    --accent: 52 211 153;
+    --on-accent: 6 40 28;
   }
 
+  [data-theme='light'] {
+    color-scheme: light;
+    --bg: 244 245 247;
+    --surface: 255 255 255;
+    --surface-2: 236 238 241;
+    --ink: 17 17 19;
+    --muted: 105 108 115;
+    --line: 0 0 0;
+    --accent: 16 185 129;
+    --on-accent: 255 255 255;
+  }
+
+  html,
   body {
-    margin: 0;
-    background-color: var(--tg-theme-bg-color);
-    color: var(--tg-theme-text-color);
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    user-select: none;
+    @apply bg-bg text-ink font-sans antialiased;
     -webkit-tap-highlight-color: transparent;
-    overflow-x: hidden;
+    overscroll-behavior-y: none;
+  }
+
+  button {
+    @apply select-none;
+  }
+
+  input:not([type='checkbox']):not([type='file']),
+  textarea,
+  select {
+    @apply w-full rounded-xl border border-line/10 bg-surface2 px-4 py-3 text-ink outline-none transition placeholder:text-muted/70 focus:border-accent;
   }
 }
 
-/* Custom scrollbars for mobile webapp feel */
-::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 font-semibold transition active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100;
+  }
+  .btn-primary {
+    @apply btn bg-accent text-onaccent;
+  }
+  .btn-ghost {
+    @apply btn bg-surface2 text-ink;
+  }
+  .card {
+    @apply rounded-3xl border border-line/[0.07] bg-surface;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-muted;
+  }
 }
 
-::-webkit-scrollbar-track {
-  background: transparent;
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
-
-::-webkit-scrollbar-thumb {
-  background: #334155;
-  border-radius: 4px;
+.no-scrollbar {
+  scrollbar-width: none;
 }

@@ -1,13 +1,10 @@
-# Stadion Chirchiq — Telegram Mini App (frontend)
+# Stadion Chirchiq — Mini App frontend
 
-React 19 + TypeScript + Vite + Tailwind CSS.
+React 19 + TypeScript + Vite + Tailwind. Telegram Mini App sifatida ishlaydi.
 
-```bash
-npm install
-npm run dev      # http://localhost:5173 (/api so'rovlari 127.0.0.1:8000 ga proxy qilinadi)
-npm run build    # tsc + production build -> dist/
-npm run lint     # oxlint
-```
+- `npm run dev` — dev server (http://localhost:5173), `/api` so'rovlari `127.0.0.1:8000` ga proksi qilinadi.
+  Telegram'siz sinash uchun `frontend/.env.local` ga `VITE_DEV_USER_ID=<telegram id>` yozing (backend `DEBUG=True` bo'lishi kerak).
+- `npm run build` — build `../backend/webapp/` ga yoziladi; Django uni `/` manzilda xizmat qiladi. Build natijasini commit qiling.
+- `npm run lint` — oxlint.
 
-Telegram ichida ochish uchun Mini App **HTTPS** manzilda bo'lishi kerak
-(masalan, ngrok tunnel). O'sha manzilni ildizdagi `.env` faylida `WEBAPP_URL` ga yozing.
+Tuzilma: `src/lib` (API, i18n uz/ru, Telegram SDK, formatlash), `src/components` (layout, UI), `src/pages` (sahifalar).
