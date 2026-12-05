@@ -1,3 +1,4 @@
+import secrets
 from datetime import date
 
 from django.db import transaction
@@ -10,6 +11,7 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 
 from . import bonus, notifications
+from . import telegram_api as tg
 from .images import InvalidImage, process_upload
 from .models import Booking, Stadium, StadiumPhoto
 from .permissions import IsPlatformAdmin, IsTelegramUser
@@ -210,6 +212,19 @@ def admin_stadium_detail(request, pk):
     serializer = AdminStadiumSerializer(stadium, data=request.data, partial=True)
     serializer.is_valid(raise_exception=True)
     return Response(save_stadium(serializer, previous_owner))
+
+
+@api_view(['POST'])
+@permission_classes([IsPlatformAdmin])
+def admin_stadium_invite(request, pk):
+    """Egani ulash uchun bir martalik taklif havolasi (yangisi eskisini bekor qiladi)."""
+    stadium = get_object_or_404(Stadium, pk=pk)
+    username = tg.bot_username()
+    if not username:
+        return error("Bot nomini aniqlab bo'lmadi. BOT_TOKEN to'g'riligini tekshiring.", status.HTTP_503_SERVICE_UNAVAILABLE)
+    stadium.owner_invite_token = secrets.token_urlsafe(12)
+    stadium.save(update_fields=['owner_invite_token', 'updated_at'])
+    return Response({'link': f'https://t.me/{username}?start=own_{stadium.owner_invite_token}'})
 
 
 @api_view(['POST'])

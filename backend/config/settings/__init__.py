@@ -246,3 +246,5 @@ ADMIN_TELEGRAM_IDS = [int(i) for i in env_list('ADMIN_TELEGRAM_IDS') if i.lstrip
 BONUS_ENABLED = os.getenv('BONUS_ENABLED', 'True').lower() in ('1', 'true', 'yes', 'on')
 BONUS_MAX_REDEEM_PERCENT = int(os.getenv('BONUS_MAX_REDEEM_PERCENT', '50'))  # bron narxining necha foizigacha
 BONUS_WELCOME = int(os.getenv('BONUS_WELCOME', '0'))  # birinchi tasdiqlangan bron uchun qo'shimcha sovg'a (so'm)
+# Bot @username'i (ixtiyoriy — berilmasa getMe orqali aniqlanadi)
+BOT_USERNAME = os.getenv('BOT_USERNAME', '')

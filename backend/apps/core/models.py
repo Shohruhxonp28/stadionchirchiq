@@ -70,6 +70,8 @@ class Stadium(models.Model):
         help_text="Bron so'rovlari shu Telegram akkauntga yuboriladi",
     )
     owner_name = models.CharField('Egasining ismi', max_length=128, blank=True)
+    # Egani taklif havolasi orqali ulash uchun bir martalik kod (t.me/<bot>?start=own_<kod>)
+    owner_invite_token = models.CharField(max_length=32, blank=True, db_index=True, editable=False)
     is_active = models.BooleanField('Faol', default=True)
     sort_order = models.IntegerField('Tartib', default=0)
     created_at = models.DateTimeField(auto_now_add=True)

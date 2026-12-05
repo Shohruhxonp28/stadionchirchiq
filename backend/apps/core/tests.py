@@ -50,6 +50,8 @@ class ApiTests(TestCase):
 
     def fake_call(self, method, **params):
         self.sent.append((method, params))
+        if method == 'getMe':
+            return {'id': 1, 'is_bot': True, 'username': 'stadion_test_bot'}
         return {'message_id': 77, 'chat': {'id': params.get('chat_id')}} if method == 'sendMessage' else True
 
     def messages_to(self, chat_id):
@@ -222,7 +224,7 @@ class ApiTests(TestCase):
         return self.client.post('/telegram/webhook/', json.dumps(update), content_type='application/json',
                                 HTTP_X_TELEGRAM_BOT_API_SECRET_TOKEN=secret or webhook_secret())
 
-    def test_bot_start_and_myid(self):
+    def test_bot_start(self):
         self.assertEqual(self.post_webhook({'update_id': 1}, secret='wrong').status_code, 403)
         message = {'message_id': 1, 'date': 0, 'chat': {'id': OWNER_ID, 'type': 'private'},
                    'from': {'id': OWNER_ID, 'first_name': 'Ega <b>', 'language_code': 'ru'}, 'text': '/start'}
@@ -234,8 +236,29 @@ class ApiTests(TestCase):
         self.assertEqual(markup['inline_keyboard'][0][0]['web_app']['url'], 'https://app.example.uz/')
         self.assertEqual(TelegramUser.objects.get(telegram_id=OWNER_ID).language, 'ru')
 
-        self.post_webhook({'update_id': 2, 'message': {**message, 'text': '/myid'}})
-        self.assertIn(f'<code>{OWNER_ID}</code>', self.messages_to(OWNER_ID)[-1])
+
+    def test_owner_invite_link(self):
+        other = Stadium.objects.create(name='Yangi arena', address='x', price_per_hour=100000, phone='+998901234567')
+        self.assertEqual(self.client.post(f'/api/admin/stadiums/{other.pk}/invite/', **auth(OWNER_ID)).status_code, 403)
+        link = self.client.post(f'/api/admin/stadiums/{other.pk}/invite/', **auth(ADMIN_ID)).json()['link']
+        self.assertTrue(link.startswith('https://t.me/stadion_test_bot?start=own_'))
+        payload = link.split('start=')[1]
+
+        message = {'message_id': 1, 'date': 0, 'chat': {'id': 5005, 'type': 'private'},
+                   'from': {'id': 5005, 'first_name': 'Sardor', 'username': 'sardor'}, 'text': f'/start {payload}'}
+        self.post_webhook({'update_id': 1, 'message': message})
+        other.refresh_from_db()
+        self.assertEqual((other.owner_telegram_id, other.owner_name, other.owner_invite_token), (5005, 'Sardor', ''))
+        self.assertTrue(any('ega sifatida biriktirildingiz' in t for t in self.messages_to(5005)))
+        self.assertTrue(any('Sardor' in t and 'Yangi arena' in t for t in self.messages_to(ADMIN_ID)))
+
+        # Havola bir martalik
+        message['from'] = {'id': 6006, 'first_name': 'Begona'}
+        message['chat'] = {'id': 6006, 'type': 'private'}
+        self.post_webhook({'update_id': 2, 'message': message})
+        other.refresh_from_db()
+        self.assertEqual(other.owner_telegram_id, 5005)
+        self.assertIn('eskirgan', self.messages_to(6006)[-1])
 
     # ---------------------------------------------------------------- bonus
     def test_bonus_earn_spend_refund(self):

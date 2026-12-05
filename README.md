@@ -54,7 +54,7 @@ frontend/            # React 19 + TypeScript + Vite + Tailwind
 
 1. Botga `/start` bosing → **Ochish** → **Profil** → **Admin panel**.
 2. **Yangi stadion qo'shish**: nomi, manzil, narx, ish vaqti, o'lcham, tom, chim turi, telefonlar, xaritadagi joylashuv (koordinata yoki Yandex/Google havolasi), rasmlar.
-3. **Egasini biriktirish**: ega botga `/start` bosadi, `/myid` yozib ID'sini oladi va sizga yuboradi. Siz uni "Egasining Telegram ID'si" maydoniga kiritasiz — egaga darhol xabar boradi va bron so'rovlari unga kela boshlaydi. Ega biriktirilmagan bo'lsa so'rovlar adminlarga keladi.
+3. **Egasini biriktirish**: stadion sahifasida **Taklif havolasini olish** → **Yuborish** (yoki nusxalab egaga jo'nating). Ega havolani bosib botni ochishi bilan stadionga avtomatik biriktiriladi, sizga xabar keladi va bron so'rovlari unga kela boshlaydi. Havola bir martalik. Ega biriktirilmagan bo'lsa so'rovlar adminlarga keladi.
 
 ## Lokal ishga tushirish
 

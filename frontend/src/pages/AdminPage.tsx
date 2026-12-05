@@ -1,11 +1,11 @@
-import { CircleCheck, CircleAlert, Clock, ImagePlus, MapPin, Plus, Star, Trash2, UserRound } from 'lucide-react'
+import { CircleCheck, CircleAlert, Clock, Copy, ImagePlus, Link2, MapPin, Plus, RefreshCw, Send, Star, Trash2, UserRound } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Page, PageTitle } from '../components/Layout'
 import { EmptyState, ErrorState, Loading, Spinner } from '../components/ui'
 import { api, type StadiumInput } from '../lib/api'
 import { useApp } from '../lib/app'
 import { hourLabel, money, parseCoordinates } from '../lib/format'
-import { confirmDialog, haptic } from '../lib/telegram'
+import { confirmDialog, haptic, openTelegramLink } from '../lib/telegram'
 import type { AdminStadium, Roof, Surface } from '../lib/types'
 
 // Admin bo'limi faqat platforma adminlari uchun, shuning uchun matnlar o'zbek tilida.
@@ -145,6 +145,72 @@ function Choice<T extends string>({ value, options, onChange }: { value: T; opti
 
 const HOURS = Array.from({ length: 25 }, (_, i) => i)
 
+function OwnerInvite({ stadiumId, onRefresh }: { stadiumId: number; onRefresh: () => void }) {
+  const { toast } = useApp()
+  const [link, setLink] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const create = async () => {
+    setBusy(true)
+    try {
+      setLink((await api.adminInvite(stadiumId)).link)
+      haptic.success()
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const copy = async () => {
+    if (!link) return
+    try {
+      await navigator.clipboard.writeText(link)
+      toast('Havola nusxalandi')
+    } catch {
+      toast(link)
+    }
+  }
+
+  const share = () => {
+    if (!link) return
+    const text = 'Stadioningizga kelgan bron so\'rovlarini qabul qilish uchun shu havolani bosing 👇'
+    openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`)
+  }
+
+  return (
+    <div className="rounded-2xl border border-accent/25 bg-accent/[0.06] p-4">
+      <div className="flex items-start gap-3">
+        <Link2 className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+        <p className="text-sm leading-relaxed">
+          <b>Egani havola orqali ulash.</b> Havolani egaga yuboring — u bosib botni ochishi bilan shu stadionga avtomatik
+          biriktiriladi. Havola bir martalik.
+        </p>
+      </div>
+      {link ? (
+        <>
+          <div className="mt-3 break-all rounded-xl bg-surface2 p-3 font-mono text-xs">{link}</div>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <button type="button" onClick={share} className="btn-primary py-2.5 text-sm">
+              <Send className="h-4 w-4" /> Yuborish
+            </button>
+            <button type="button" onClick={copy} className="btn-ghost py-2.5 text-sm">
+              <Copy className="h-4 w-4" /> Nusxalash
+            </button>
+          </div>
+          <button type="button" onClick={onRefresh} className="mt-2 flex w-full items-center justify-center gap-2 py-2 text-sm font-semibold text-muted">
+            <RefreshCw className="h-4 w-4" /> Ega ulandimi? Tekshirish
+          </button>
+        </>
+      ) : (
+        <button type="button" onClick={create} disabled={busy} className="btn-primary mt-3 w-full py-3 text-sm">
+          {busy ? <Spinner className="h-4 w-4 text-onaccent" /> : <Link2 className="h-4 w-4" />} Taklif havolasini olish
+        </button>
+      )}
+    </div>
+  )
+}
+
 export function AdminStadiumForm({ id }: { id?: number }) {
   const { toast, replace, back } = useApp()
   const [stadium, setStadium] = useState<AdminStadium | null>(null)
@@ -155,7 +221,7 @@ export function AdminStadiumForm({ id }: { id?: number }) {
   const [pendingFiles, setPendingFiles] = useState<File[]>([])
   const fileInput = useRef<HTMLInputElement>(null)
 
-  useEffect(() => {
+  const reloadStadium = useCallback(() => {
     if (!id) return
     api
       .adminStadium(id)
@@ -165,6 +231,7 @@ export function AdminStadiumForm({ id }: { id?: number }) {
       })
       .catch((e: Error) => setLoadError(e.message))
   }, [id])
+  useEffect(reloadStadium, [reloadStadium])
 
   const previews = useMemo(() => pendingFiles.map((file) => URL.createObjectURL(file)), [pendingFiles])
   useEffect(() => () => previews.forEach((url) => URL.revokeObjectURL(url)), [previews])
@@ -407,13 +474,7 @@ export function AdminStadiumForm({ id }: { id?: number }) {
           <h2 className="flex items-center gap-2 font-extrabold">
             <UserRound className="h-5 w-5 text-accent" /> Stadion egasi
           </h2>
-          <Field
-            label="Egasining Telegram ID'si"
-            hint="Ega avval botga /start bosib, /myid buyrug'i orqali ID'sini bilib oladi va sizga yuboradi. Bron so'rovlari shu ID'ga keladi. Bo'sh qolsa — so'rovlar adminlarga keladi."
-          >
-            <input value={form.owner_telegram_id} onChange={(e) => set('owner_telegram_id', e.target.value.replace(/\D/g, ''))} inputMode="numeric" placeholder="123456789" />
-          </Field>
-          {stadium?.owner_telegram_id && String(stadium.owner_telegram_id) === form.owner_telegram_id && (
+          {stadium?.owner_telegram_id && String(stadium.owner_telegram_id) === form.owner_telegram_id ? (
             <div className={`flex items-start gap-2 rounded-2xl p-3 text-sm ${stadium.owner?.known ? 'bg-accent/10 text-accent' : 'bg-red-500/10 text-red-400'}`}>
               {stadium.owner?.known ? <CircleCheck className="mt-0.5 h-4 w-4 shrink-0" /> : <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />}
               <span>
@@ -422,10 +483,32 @@ export function AdminStadiumForm({ id }: { id?: number }) {
                   : "Bu ID egasi hali botga /start bosmagan — xabarlar unga bormaydi."}
               </span>
             </div>
+          ) : (
+            <p className="rounded-2xl bg-amber-400/10 p-3 text-sm text-amber-400">
+              Ega biriktirilmagan — bron so'rovlari adminlarga keladi.
+            </p>
           )}
+
+          {id ? (
+            <OwnerInvite stadiumId={id} onRefresh={reloadStadium} />
+          ) : (
+            <p className="text-sm text-muted">Egani ulash havolasi stadion saqlangandan keyin chiqadi.</p>
+          )}
+
+          <details className="group rounded-2xl bg-surface2 p-3">
+            <summary className="cursor-pointer text-sm font-semibold text-muted">Telegram ID orqali qo'lda kiritish</summary>
+            <div className="mt-3 space-y-3">
+          <Field
+            label="Egasining Telegram ID'si"
+            hint="Bo'sh qoldirsangiz — ega uziladi va so'rovlar adminlarga keladi."
+          >
+            <input value={form.owner_telegram_id} onChange={(e) => set('owner_telegram_id', e.target.value.replace(/\D/g, ''))} inputMode="numeric" placeholder="123456789" />
+          </Field>
           <Field label="Egasining ismi (ixtiyoriy)">
             <input value={form.owner_name} onChange={(e) => set('owner_name', e.target.value)} maxLength={128} />
           </Field>
+            </div>
+          </details>
         </section>
 
         <section className="card space-y-4 p-4">

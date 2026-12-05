@@ -46,6 +46,21 @@ def answer_callback(callback_id: str, text: str = '', show_alert: bool = False):
     return call('answerCallbackQuery', callback_query_id=callback_id, text=text or None, show_alert=show_alert)
 
 
+_bot_username: str | None = None
+
+
+def bot_username() -> str | None:
+    """Botning @username'i (getMe orqali bir marta olinadi)."""
+    global _bot_username
+    if settings.BOT_USERNAME:
+        return settings.BOT_USERNAME.lstrip('@')
+    if _bot_username is None:
+        me = call('getMe')
+        if isinstance(me, dict) and me.get('username'):
+            _bot_username = me['username']
+    return _bot_username
+
+
 def webapp_button(text: str, path: str = '') -> dict | None:
     """Mini App'ni ochadigan tugma (faqat HTTPS manzil bo'lsa)."""
     url = settings.WEBAPP_URL

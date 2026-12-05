@@ -19,6 +19,7 @@ urlpatterns = [
     path('admin/stadiums/', views.admin_stadiums),
     path('admin/stadiums/<int:pk>/', views.admin_stadium_detail),
     path('admin/stadiums/<int:pk>/photos/', views.admin_stadium_photos),
+    path('admin/stadiums/<int:pk>/invite/', views.admin_stadium_invite),
     path('admin/photos/<int:pk>/', views.admin_photo_delete),
     path('admin/photos/<int:pk>/cover/', views.admin_photo_cover),
 ]

@@ -2,7 +2,8 @@
 Telegram bot (webhook orqali Django ichida ishlaydi).
 
 - /start — salomlashish va Mini App tugmasi
-- /help, /myid
+- /start own_<kod> — stadion egasini taklif havolasi orqali ulash
+- /help
 - Stadion egasi uchun bron so'rovini tasdiqlash/rad etish tugmalari (bk:ok|no|cancel:<id>)
 """
 import logging
@@ -35,10 +36,11 @@ TEXTS = {
             "2. Stadionni tanlang va «Band qilish»ni bosing\n"
             "3. Sana va bo'sh vaqtni belgilang\n"
             "4. Stadion egasi tasdiqlagach, shu yerda xabar olasiz\n\n"
-            "/start — bosh menyu\n/myid — Telegram ID'ingiz"
+            "/start — bosh menyu"
         ),
         'owner_hint': "\n\n🏟 Siz stadion egasisiz: bron so'rovlari shu chatga keladi.",
         'admin_hint': '\n\n🛡 Siz adminsiz: Mini App → Profil → Admin panel.',
+        'invite_bad': "⚠️ Bu taklif havolasi eskirgan yoki noto'g'ri. Admindan yangi havola so'rang.",
     },
     'ru': {
         'start': (
@@ -57,10 +59,11 @@ TEXTS = {
             "2. Выберите стадион и нажмите «Забронировать»\n"
             "3. Выберите дату и свободное время\n"
             "4. После подтверждения владельцем вы получите сообщение здесь\n\n"
-            "/start — главное меню\n/myid — ваш Telegram ID"
+            "/start — главное меню"
         ),
         'owner_hint': '\n\n🏟 Вы владелец стадиона: заявки приходят в этот чат.',
         'admin_hint': '\n\n🛡 Вы администратор: Mini App → Профиль → Админ-панель.',
+        'invite_bad': '⚠️ Ссылка-приглашение устарела или неверна. Попросите у администратора новую.',
     },
 }
 
@@ -102,19 +105,12 @@ def handle_message(message: dict) -> None:
     text = (message.get('text') or '').strip()
     command = text.split()[0].split('@')[0].lower() if text.startswith('/') else ''
 
+    payload = text.split(maxsplit=1)[1].strip() if command == '/start' and len(text.split()) > 1 else ''
+
     if command == '/help':
         tg.send_message(chat['id'], t['help'], _open_keyboard(t))
-    elif command == '/myid':
-        role_lines = []
-        if user.is_admin:
-            role_lines.append('🛡 Admin')
-        owned = list(Stadium.objects.filter(owner_telegram_id=user.telegram_id).values_list('name', flat=True))
-        if owned:
-            role_lines.append('🏟 ' + ', '.join(escape(n) for n in owned))
-        tg.send_message(
-            chat['id'],
-            f'🆔 Telegram ID: <code>{user.telegram_id}</code>' + ('\n' + '\n'.join(role_lines) if role_lines else ''),
-        )
+    elif payload.startswith('own_'):
+        accept_owner_invite(user, payload[4:], chat['id'], t)
     else:
         # /start va boshqa har qanday xabar — bosh menyu
         reply = t['start'].format(name=escape(user.first_name or 'do\'stim'))
@@ -126,6 +122,28 @@ def handle_message(message: dict) -> None:
         if keyboard is None:
             reply += '\n\n' + t['no_webapp']
         tg.send_message(chat['id'], reply, keyboard)
+
+
+def accept_owner_invite(user, token: str, chat_id: int, t: dict) -> None:
+    """Ega admin yuborgan havolani bosdi — uni stadionga biriktiramiz."""
+    stadium = Stadium.objects.filter(owner_invite_token=token).first() if token else None
+    if stadium is None:
+        tg.send_message(chat_id, t['invite_bad'], _open_keyboard(t))
+        return
+    stadium.owner_telegram_id = user.telegram_id
+    stadium.owner_name = user.full_name[:128]
+    stadium.owner_invite_token = ''  # havola bir martalik
+    stadium.save(update_fields=['owner_telegram_id', 'owner_name', 'owner_invite_token', 'updated_at'])
+
+    from . import notifications
+    notifications.owner_linked(stadium)
+    username = f' (@{escape(user.username)})' if user.username else ''
+    for admin_id in settings.ADMIN_TELEGRAM_IDS:
+        if admin_id != user.telegram_id:
+            tg.send_message(
+                admin_id,
+                f'✅ <b>{escape(user.full_name)}</b>{username} «{escape(stadium.name)}» stadioniga ega sifatida ulandi.',
+            )
 
 
 def handle_callback(callback: dict) -> None:
@@ -158,7 +176,6 @@ def register_webhook(webhook_url: str, secret: str) -> None:
     tg.call('setMyCommands', commands=[
         {'command': 'start', 'description': 'Bosh menyu / Главное меню'},
         {'command': 'help', 'description': 'Yordam / Помощь'},
-        {'command': 'myid', 'description': "Telegram ID'm / Мой ID"},
     ])
     if settings.WEBAPP_URL.startswith('https://'):
         tg.call('setChatMenuButton', menu_button={

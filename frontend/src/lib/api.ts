@@ -97,6 +97,7 @@ export const api = {
     files.forEach((file) => form.append('images', file))
     return request<AdminStadium>(`/api/admin/stadiums/${id}/photos/`, { method: 'POST', form })
   },
+  adminInvite: (id: number) => request<{ link: string }>(`/api/admin/stadiums/${id}/invite/`, { method: 'POST' }),
   adminDeletePhoto: (photoId: number) => request<AdminStadium>(`/api/admin/photos/${photoId}/`, { method: 'DELETE' }),
   adminCoverPhoto: (photoId: number) => request<AdminStadium>(`/api/admin/photos/${photoId}/cover/`, { method: 'POST' }),
 }
